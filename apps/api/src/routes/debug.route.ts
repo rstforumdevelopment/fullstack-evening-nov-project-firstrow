@@ -31,3 +31,8 @@ debugRouter.get('/invalid', () => {
 debugRouter.get('/conflict', () => {
   throw new ConflictError('That seat is already held by someone else.');
 });
+
+debugRouter.get('/slow', async (_req, res) => {
+  await sleep(3000);
+  res.json({ ok: true, message: 'finished, even though shutdown had started' });
+});
