@@ -1,5 +1,7 @@
 import type { Server } from 'node:http';
 import { logger } from './logger.js';
+import { env } from '../config/env.js';
+import { beginShutdown } from './lifecycle.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -11,15 +13,12 @@ const SHUTDOWN_TIMEOUT_MS = 10_000;
  * 4. exit 0
  */
 export function installGracefulShutdown(server: Server, closeResources: () => Promise<void>): void {
-  let shuttingDown = false;
-
   const shutdown = (signal: NodeJS.Signals): void => {
-    if (shuttingDown) {
+    if (!beginShutdown()) {
       logger.warn({ signal }, 'already shutting down');
       return;
     }
-    shuttingDown = true;
-    logger.info({ signal }, 'shutdown started');
+    logger.info({ signal, drainMs: env.SHUTDOWN_DRAIN_MS }, 'shutdown started');
 
     const forceExit = setTimeout(() => {
       logger.fatal({ timeoutMs: SHUTDOWN_TIMEOUT_MS }, 'shutdown timed out, forcing exit');
@@ -30,6 +29,10 @@ export function installGracefulShutdown(server: Server, closeResources: () => Pr
 
     void (async () => {
       try {
+        if (env.SHUTDOWN_DRAIN_MS > 0) {
+          await new Promise((resolve) => setTimeout(resolve, env.SHUTDOWN_DRAIN_MS));
+          logger.info('drain window elapsed, closing the server');
+        }
         await new Promise<void>((resolve, reject) => {
           server.close((error) => {
             if (error && (error as NodeJS.ErrnoException).code !== 'ERR_SERVER_NOT_RUNNING') {
