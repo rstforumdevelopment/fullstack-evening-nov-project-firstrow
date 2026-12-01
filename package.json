@@ -21,6 +21,11 @@
     "infra:reset": "docker compose down -v && docker compose up -d",
     "infra:ps": "docker compose ps",
     "infra:logs": "docker compose logs -f",
+    "db:psql": "docker compose exec postgres sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB'",
+    "db:sql": "docker compose exec -T postgres sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB'",
+    "db:migrate": "pnpm --filter @firstrow/api migrate",
+    "db:seed": "pnpm db:sql < db/seeds/dev.sql",
+    "db:reset": "echo 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;' | pnpm db:sql && pnpm db:migrate && pnpm db:seed",
     "ai:up": "docker compose --profile ai up -d"
   },
   "devDependencies": {
