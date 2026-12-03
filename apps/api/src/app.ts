@@ -5,6 +5,7 @@ import { notFoundHandler } from './middleware/not-found.js';
 import { healthRouter } from './routes/health.route.js';
 import { debugRouter } from './routes/debug.route.js';
 import { eventsRouter } from './routes/events.route.js';
+import { venuesRouter } from './routes/venues.route.js';
 import { errorHandler } from './middleware/error-handler.js';
 import { isProduction } from './config/env.js';
 
@@ -30,6 +31,7 @@ export function createApp(): Express {
   // 4. Define all the routes.
   app.use('/health', healthRouter);
   app.use('/events', eventsRouter);
+  app.use('/venues', venuesRouter);
 
   // 5. Deliberate failures, for proving that out error handler works.
   if (!isProduction) {
