@@ -1,13 +1,4 @@
-import { pool } from '../db/postgres.js';
-
-export interface VenueRow {
-  id: string;
-  name: string;
-  city: string;
-  address: string;
-  capacity: number;
-  created_at: Date;
-}
+import { venuesRepository, type VenueRow } from '../repositories/venues.repository.js';
 
 export interface ListVenuesFilters {
   city?: string;
@@ -25,39 +16,17 @@ export interface CreateVenueInput {
 const DEFAULT_LIMIT = 20;
 
 export async function list(filters: ListVenuesFilters): Promise<VenueRow[]> {
-  let sql = 'SELECT v.* FROM venues v WHERE 1 = 1';
-  const params: unknown[] = [];
-
-  if (filters.city !== undefined) {
-    params.push(filters.city);
-    sql += ` AND v.city = $${params.length}`;
-  }
-
-  params.push(filters.limit ?? DEFAULT_LIMIT);
-  sql += ` ORDER BY v.name LIMIT $${params.length}`;
-  params.push(filters.offset ?? 0);
-  sql += ` OFFSET $${params.length}`;
-
-  const result = await pool.query<VenueRow>(sql, params);
-  return result.rows;
+  return venuesRepository.list({
+    city: filters.city,
+    limit: filters.limit ?? DEFAULT_LIMIT,
+    offset: filters.offset ?? 0,
+  });
 }
 
 export async function findById(id: string): Promise<VenueRow | undefined> {
-  const result = await pool.query<VenueRow>('SELECT v.* FROM venues v WHERE v.id = $1', [id]);
-  return result.rows[0];
+  return venuesRepository.findById(id);
 }
 
 export async function create(input: CreateVenueInput): Promise<VenueRow> {
-  const result = await pool.query<VenueRow>(
-    `INSERT INTO venues (name, city, address, capacity)
-     VALUES ($1, $2, $3, $4)
-     RETURNING *`,
-    [input.name, input.city, input.address, input.capacity],
-  );
-
-  const created = result.rows[0];
-  if (created === undefined) {
-    throw new Error('INSERT ... RETURNING returned no row.');
-  }
-  return created;
+  return venuesRepository.insert(input);
 }
