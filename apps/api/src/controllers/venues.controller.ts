@@ -1,36 +1,34 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment,
-   @typescript-eslint/no-unsafe-member-access */
+@typescript-eslint/no-unsafe-member-access */
 
 import type { RequestHandler } from 'express';
-import { pool } from '../db/postgres.js';
+import * as venuesService from '../services/venues.service.js';
+
+const asString = (value: unknown): string | undefined =>
+  typeof value === 'string' ? value : undefined;
+
+const asNumber = (value: unknown, fallback: number): number =>
+  typeof value === 'string' ? Number(value) : fallback;
 
 export const listVenues: RequestHandler = async (req, res) => {
-  let sql = 'SELECT v.* FROM venues v WHERE 1 = 1';
-  const params: any[] = [];
+  const venues = await venuesService.list({
+    city: asString(req.query.city),
+    limit: asNumber(req.query.limit, 20),
+    offset: asNumber(req.query.offset, 0),
+  });
 
-  if (req.query.city) {
-    params.push(req.query.city);
-    sql += ` AND v.city = $${params.length}`;
-  }
-
-  params.push(Number(req.query.limit ?? 20));
-  sql += ` ORDER BY v.name LIMIT $${params.length}`;
-  params.push(Number(req.query.offset ?? 0));
-  sql += ` OFFSET $${params.length}`;
-
-  const result = await pool.query(sql, params);
-  res.json(result.rows);
+  res.json(venues);
 };
 
 export const getVenueById: RequestHandler<{ id: string }> = async (req, res) => {
-  const result = await pool.query('SELECT v.* FROM venues v WHERE v.id = $1', [req.params.id]);
+  const venue = await venuesService.findById(req.params.id);
 
-  if (result.rows.length === 0) {
+  if (venue === undefined) {
     res.status(404).json({ error: 'not found' });
     return;
   }
 
-  res.json(result.rows[0]);
+  res.json(venue);
 };
 
 export const createVenue: RequestHandler = async (req, res) => {
@@ -53,12 +51,12 @@ export const createVenue: RequestHandler = async (req, res) => {
     return;
   }
 
-  const result = await pool.query(
-    `INSERT INTO venues (name, city, address, capacity)
-     VALUES ($1, $2, $3, $4)
-     RETURNING *`,
-    [body.name, body.city, body.address, body.capacity],
-  );
+  const venue = await venuesService.create({
+    name: body.name,
+    city: body.city,
+    address: body.address,
+    capacity: body.capacity,
+  });
 
-  res.status(201).json(result.rows[0]);
+  res.status(201).json(venue);
 };
