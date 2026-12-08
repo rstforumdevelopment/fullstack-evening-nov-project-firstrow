@@ -1,13 +1,12 @@
 import { Router } from 'express';
-import { createEvent, getEventBySlug, listEvents } from '../controllers/events.controller.js';
+import type { EventsController } from '../controllers/events.controller.js';
 
-export const eventsRouter: Router = Router();
+export function createEventsRouter(events: EventsController): Router {
+  const router = Router();
 
-// GET /events?status=on_sale&city=London&limit=20&offset=0
-eventsRouter.get('/', listEvents);
+  router.get('/', events.list);
+  router.get('/:slug', events.getBySlug);
+  router.post('/', events.create);
 
-// GET /events/:slug
-eventsRouter.get('/:slug', getEventBySlug);
-
-// POST /events
-eventsRouter.post('/', createEvent);
+  return router;
+}

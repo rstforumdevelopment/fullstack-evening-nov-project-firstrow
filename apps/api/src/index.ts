@@ -1,4 +1,4 @@
-import { createApp } from './app.js';
+import { buildApp } from './composition-root.js';
 import { env } from './config/env.js';
 import { logger } from './lib/logger.js';
 import { installGracefulShutdown } from './lib/graceful-shutdown.js';
@@ -23,7 +23,7 @@ try {
   process.exit(1);
 }
 
-const app = createApp();
+const app = buildApp();
 
 const server = app.listen(env.PORT, () => {
   logger.info({ port: env.PORT, nodeEnv: env.NODE_ENV }, 'API listening');

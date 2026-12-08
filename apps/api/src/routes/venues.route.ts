@@ -1,13 +1,12 @@
 import { Router } from 'express';
-import { createVenue, getVenueById, listVenues } from '../controllers/venues.controller.js';
+import type { VenuesController } from '../controllers/venues.controller.js';
 
-export const venuesRouter: Router = Router();
+export function createVenuesRouter(venues: VenuesController): Router {
+  const router = Router();
 
-// GET /venues?city=Mumbai&limit=20&offset=0
-venuesRouter.get('/', listVenues);
+  router.get('/', venues.list);
+  router.get('/:id', venues.getById);
+  router.post('/', venues.create);
 
-// GET /venues/:id
-venuesRouter.get('/:id', getVenueById);
-
-// POST /venues
-venuesRouter.post('/', createVenue);
+  return router;
+}

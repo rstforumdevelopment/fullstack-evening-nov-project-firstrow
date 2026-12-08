@@ -1,20 +1,23 @@
-import express, { type Express } from 'express';
+import express, { type Router, type Express } from 'express';
 import { requestContext } from './middleware/request-context.js';
 import { requestLogger } from './middleware/request-logger.js';
 import { notFoundHandler } from './middleware/not-found.js';
 import { healthRouter } from './routes/health.route.js';
 import { debugRouter } from './routes/debug.route.js';
-import { eventsRouter } from './routes/events.route.js';
-import { venuesRouter } from './routes/venues.route.js';
 import { errorHandler } from './middleware/error-handler.js';
 import { isProduction } from './config/env.js';
+
+export interface AppRouters {
+  events: Router;
+  venues: Router;
+}
 
 /**
  * Builds the express application,
  * but it does NOT start listening to traffic.
  * (It does not start the application)
  */
-export function createApp(): Express {
+export function createApp(routers: AppRouters): Express {
   const app = express();
 
   // Set middlewares
@@ -30,8 +33,8 @@ export function createApp(): Express {
 
   // 4. Define all the routes.
   app.use('/health', healthRouter);
-  app.use('/events', eventsRouter);
-  app.use('/venues', venuesRouter);
+  app.use('/events', routers.events);
+  app.use('/venues', routers.venues);
 
   // 5. Deliberate failures, for proving that out error handler works.
   if (!isProduction) {

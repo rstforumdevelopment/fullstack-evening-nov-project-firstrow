@@ -1,5 +1,4 @@
 import type { Pool } from 'pg';
-import { pool } from '../db/postgres.js';
 import { translating } from './database-errors.js';
 
 export interface VenueRow {
@@ -74,5 +73,3 @@ export class PostgresVenuesRepository implements VenuesRepository {
     });
   }
 }
-
-export const venuesRepository: VenuesRepository = new PostgresVenuesRepository(pool);

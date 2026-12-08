@@ -1,5 +1,4 @@
 import type { Pool } from 'pg';
-import { pool } from '../db/postgres.js';
 import { translating } from './database-errors.js';
 
 export interface EventRow {
@@ -102,5 +101,3 @@ export class PostgresEventsRepository implements EventsRepository {
     });
   }
 }
-
-export const eventsRepository: EventsRepository = new PostgresEventsRepository(pool);
