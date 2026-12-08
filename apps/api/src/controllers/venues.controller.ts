@@ -1,14 +1,13 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment,
-@typescript-eslint/no-unsafe-member-access */
-
 import type { RequestHandler } from 'express';
+import { parse } from '../contracts/parse.js';
+import {
+  createVenueBody,
+  listVenuesQuery,
+  toVenueDto,
+  venueIdParams,
+} from '../contracts/venues.contract.js';
+import { NotFoundError } from '../errors/http-errors.js';
 import type { VenuesService } from '../services/venues.service.js';
-
-const asString = (value: unknown): string | undefined =>
-  typeof value === 'string' ? value : undefined;
-
-const asNumber = (value: unknown, fallback: number): number =>
-  typeof value === 'string' ? Number(value) : fallback;
 
 export interface VenuesController {
   list: RequestHandler;
@@ -19,54 +18,28 @@ export interface VenuesController {
 export function createVenuesController(venues: VenuesService): VenuesController {
   return {
     list: async (req, res) => {
-      const found = await venues.list({
-        city: asString(req.query.city),
-        limit: asNumber(req.query.limit, 20),
-        offset: asNumber(req.query.offset, 0),
-      });
+      const query = parse(listVenuesQuery, req.query, 'query parameters');
+      const found = await venues.list(query);
 
-      res.json(found);
+      res.json(found.map(toVenueDto));
     },
 
     getById: async (req, res) => {
-      const venue = await venues.findById(req.params.id);
+      const { id } = parse(venueIdParams, req.params, 'path');
+      const venue = await venues.findById(String(id));
 
       if (venue === undefined) {
-        res.status(404).json({ error: 'not found' });
-        return;
+        throw new NotFoundError('Venue', String(id));
       }
 
-      res.json(venue);
+      res.json(toVenueDto(venue));
     },
 
     create: async (req, res) => {
-      const body: any = req.body;
+      const input = parse(createVenueBody, req.body, 'request body');
+      const venue = await venues.create(input);
 
-      if (!body.name) {
-        res.status(400).json({ error: 'name is required' });
-        return;
-      }
-      if (!body.city) {
-        res.status(400).json({ message: 'city missing' });
-        return;
-      }
-      if (!body.address) {
-        res.status(400).json({ error: 'address is required' });
-        return;
-      }
-      if (body.capacity === undefined) {
-        res.status(400).json({ error: 'capacity is required' });
-        return;
-      }
-
-      const venue = await venues.create({
-        name: body.name,
-        city: body.city,
-        address: body.address,
-        capacity: body.capacity,
-      });
-
-      res.status(201).json(venue);
+      res.status(201).json(toVenueDto(venue));
     },
   };
 }
